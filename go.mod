@@ -1,4 +1,4 @@
-module github.com/libdns/cloudflare
+module github.com/sciuridae0603/libdns-cloudflare
 
 go 1.18
 

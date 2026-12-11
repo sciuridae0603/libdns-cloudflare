@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 
 	"github.com/libdns/libdns"
@@ -22,12 +23,27 @@ type Provider struct {
 	APIToken  string `json:"api_token,omitempty"`  // API token with Zone.DNS:Write (can be scoped to single Zone if ZoneToken is also provided)
 	ZoneToken string `json:"zone_token,omitempty"` // Optional Zone:Read token (global scope)
 
+	// BaseURL overrides the Cloudflare API endpoint, e.g. to route requests
+	// through a restricting proxy. Defaults to DefaultBaseURL.
+	BaseURL string `json:"api_url,omitempty"`
+
 	// HTTPClient is the client used to communicate with Cloudflare.
 	// If nil, a default client will be used.
 	HTTPClient HTTPClient `json:"-"`
 
 	zones   map[string]cfZone
 	zonesMu sync.Mutex
+}
+
+// DefaultBaseURL is the Cloudflare API endpoint used when BaseURL is empty.
+const DefaultBaseURL = "https://api.cloudflare.com/client/v4"
+
+// apiBase returns BaseURL without a trailing slash, or DefaultBaseURL if unset.
+func (p *Provider) apiBase() string {
+	if p.BaseURL != "" {
+		return strings.TrimRight(p.BaseURL, "/")
+	}
+	return DefaultBaseURL
 }
 
 // GetRecords lists all the records in the zone.
@@ -45,7 +61,7 @@ func (p *Provider) GetRecords(ctx context.Context, zone string) ([]libdns.Record
 		qs := make(url.Values)
 		qs.Set("page", fmt.Sprintf("%d", page))
 		qs.Set("per_page", fmt.Sprintf("%d", maxPageSize))
-		reqURL := fmt.Sprintf("%s/zones/%s/dns_records?%s", baseURL, zoneInfo.ID, qs.Encode())
+		reqURL := fmt.Sprintf("%s/zones/%s/dns_records?%s", p.apiBase(), zoneInfo.ID, qs.Encode())
 
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 		if err != nil {
@@ -124,7 +140,7 @@ func (p *Provider) DeleteRecords(ctx context.Context, zone string, records []lib
 		}
 
 		for _, cfRec := range exactMatches {
-			reqURL := fmt.Sprintf("%s/zones/%s/dns_records/%s", baseURL, zoneInfo.ID, cfRec.ID)
+			reqURL := fmt.Sprintf("%s/zones/%s/dns_records/%s", p.apiBase(), zoneInfo.ID, cfRec.ID)
 			req, err := http.NewRequestWithContext(ctx, "DELETE", reqURL, nil)
 			if err != nil {
 				return nil, err
@@ -209,7 +225,7 @@ func (p *Provider) SetRecords(ctx context.Context, zone string, records []libdns
 
 // ListZones lists all the zones in the account.
 func (p *Provider) ListZones(ctx context.Context) ([]libdns.Zone, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/zones", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.apiBase()+"/zones", nil)
 	if err != nil {
 		return nil, err
 	}

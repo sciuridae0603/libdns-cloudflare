@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/libdns/cloudflare"
 	"github.com/libdns/libdns/libdnstest"
+	"github.com/sciuridae0603/libdns-cloudflare"
 )
 
 func TestCloudflareProvider(t *testing.T) {

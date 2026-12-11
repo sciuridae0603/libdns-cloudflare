@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/libdns/cloudflare"
 	"github.com/libdns/libdns"
+	"github.com/sciuridae0603/libdns-cloudflare"
 )
 
 // TestLongTXTRoundTrip exercises >255-byte, special-character, and raw-byte TXT

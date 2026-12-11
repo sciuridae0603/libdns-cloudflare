@@ -21,7 +21,7 @@ func (p *Provider) createRecord(ctx context.Context, zoneInfo cfZone, record lib
 		return cfDNSRecord{}, err
 	}
 
-	reqURL := fmt.Sprintf("%s/zones/%s/dns_records", baseURL, zoneInfo.ID)
+	reqURL := fmt.Sprintf("%s/zones/%s/dns_records", p.apiBase(), zoneInfo.ID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, reqURL, bytes.NewReader(jsonBytes))
 	if err != nil {
 		return cfDNSRecord{}, err
@@ -40,7 +40,7 @@ func (p *Provider) createRecord(ctx context.Context, zoneInfo cfZone, record lib
 // updateRecord updates a DNS record. oldRec must have both an ID and zone ID.
 // Only the non-empty fields in newRec will be changed.
 func (p *Provider) updateRecord(ctx context.Context, oldRec, newRec cfDNSRecord) (cfDNSRecord, error) {
-	reqURL := fmt.Sprintf("%s/zones/%s/dns_records/%s", baseURL, oldRec.ZoneID, oldRec.ID)
+	reqURL := fmt.Sprintf("%s/zones/%s/dns_records/%s", p.apiBase(), oldRec.ZoneID, oldRec.ID)
 	jsonBytes, err := json.Marshal(newRec)
 	if err != nil {
 		return cfDNSRecord{}, err
@@ -78,7 +78,7 @@ func (p *Provider) getDNSRecords(ctx context.Context, zoneInfo cfZone, rec libdn
 		}
 	}
 
-	reqURL := fmt.Sprintf("%s/zones/%s/dns_records?%s", baseURL, zoneInfo.ID, qs.Encode())
+	reqURL := fmt.Sprintf("%s/zones/%s/dns_records?%s", p.apiBase(), zoneInfo.ID, qs.Encode())
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
 		return nil, err
@@ -129,7 +129,7 @@ func (p *Provider) getZoneInfo(ctx context.Context, zoneName string) (cfZone, er
 
 	qs := make(url.Values)
 	qs.Set("name", zoneName)
-	reqURL := fmt.Sprintf("%s/zones?%s", baseURL, qs.Encode())
+	reqURL := fmt.Sprintf("%s/zones?%s", p.apiBase(), qs.Encode())
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
 	if err != nil {
@@ -201,5 +201,3 @@ func (p *Provider) doAPIRequest(req *http.Request, result any) (cfResponse, erro
 
 	return respData, err
 }
-
-const baseURL = "https://api.cloudflare.com/client/v4"
